@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+sample.png
+sample.jpg
+*.pt
+*.pth
+
+# GCP 金鑰與環境變數（外洩可能被盜刷）
+*-key.json
+service-account*.json
+.env
+.env.*
+
+# 模型權重、對抗樣本、資料集（太大，放 Cloud Storage）
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+adv/
+data/
+
+# Locust 的原始輸出（只上傳整理過的結果）
+results/raw/
