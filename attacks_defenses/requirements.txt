@@ -1,0 +1,11 @@
+torch>=2.0
+torchvision
+numpy
+pillow
+scipy
+requests
+matplotlib
+torchattacks>=3.5
+pytest
+setuptools<81          # robustbench still imports pkg_resources, removed in setuptools 81+
+git+https://github.com/RobustBench/robustbench.git
