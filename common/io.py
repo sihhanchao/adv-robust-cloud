@@ -90,3 +90,37 @@ def encode_png(x: torch.Tensor) -> bytes:
     buf = io.BytesIO()
     Image.fromarray(arr, mode="RGB").save(buf, format="PNG")
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Added for Part B. The functions above are unchanged.
+# ---------------------------------------------------------------------------
+
+def requantize(x: torch.Tensor) -> torch.Tensor:
+    """float [0,1] tensor -> float tensor on the 8-bit grid, i.e. exactly what the API would see."""
+    return dequantize(quantize(x.detach()))
+
+
+def encode_npy(x: torch.Tensor) -> bytes:
+    """float [3,32,32] or [1,3,32,32] tensor in [0,1] -> .npy bytes (uint8, CHW); decode_npy reads it back."""
+    if x.dim() == 4:
+        x = x[0]
+    buf = io.BytesIO()
+    np.save(buf, quantize(x).cpu().numpy(), allow_pickle=False)
+    return buf.getvalue()
+
+
+def load_cifar10_subset(n: int, root: str = "data"):
+    """First n images of the fixed CIFAR-10 test subset (common/attack_config.py).
+
+    Returns x float32 [n,3,32,32] in [0,1], y int64 [n], idx int64 [n].
+    """
+    import torchvision
+
+    from common.attack_config import fixed_subset_indices
+
+    ds = torchvision.datasets.CIFAR10(root, train=False, download=True)
+    idx = fixed_subset_indices(n)
+    x = dequantize(torch.from_numpy(ds.data[idx.numpy()]).permute(0, 3, 1, 2))
+    y = torch.tensor(ds.targets)[idx]
+    return x, y, idx

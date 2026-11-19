@@ -15,7 +15,7 @@ from attacks_defenses.adaptive import attack_batched, fgsm, pgd
 from attacks_defenses.model_zoo import get_model
 from common.attack_config import (ATTACK_SEED, EPS_LIST, N_IMAGES, PGD_ALPHA_RATIO, PGD_RANDOM_START,
                                   PGD_STEPS, SUBSET_SEED)
-from common.io import from_uint8, load_cifar10_subset, to_uint8
+from common.io import dequantize, load_cifar10_subset, quantize
 
 
 @torch.no_grad()
@@ -47,9 +47,9 @@ def main():
         for eps in args.eps:
             e = eps / 255
             fn = (lambda xb, yb: fgsm(model, xb, yb, e)) if name == "fgsm" else (lambda xb, yb: pgd(model, xb, yb, e))
-            x_adv = to_uint8(attack_batched(fn, x, y, args.bs, args.device, seed=ATTACK_SEED))
+            x_adv = quantize(attack_batched(fn, x, y, args.bs, args.device, seed=ATTACK_SEED))
 
-            acc = accuracy(model, from_uint8(x_adv), y, args.device)
+            acc = accuracy(model, dequantize(x_adv), y, args.device)
             linf = (x_adv.float() - (x * 255).round()).abs().max().item()
             print(f"  {name} eps={eps}/255  adv acc={acc:.4f}  max|delta|={linf:.0f}/255")
             assert linf <= eps, "perturbation left the eps ball"

@@ -25,7 +25,7 @@ from attacks_defenses.defenses import DEFENSES, DIFFERENTIABLE
 from attacks_defenses.model_zoo import get_model
 from attacks_defenses.smoothing import smoothed_predict
 from common.attack_config import EOT_SAMPLES, EPS_LIST, N_IMAGES, N_LIST, SIGMA
-from common.io import from_uint8, load_cifar10_subset, quantize
+from common.io import dequantize, load_cifar10_subset, requantize
 
 FIELDS = ["exp", "model", "defense", "attack", "eps", "n_rs", "eot", "n_images", "acc", "seconds", "timestamp"]
 
@@ -68,9 +68,9 @@ def oblivious_adv(model_name, model, eps, x, y, idx, args):
         if len(d["idx"]) < len(idx) or not torch.equal(d["idx"][:len(idx)], idx):
             raise ValueError(f"{path} was made on a different image subset")
         print(f"  using {path}")
-        return from_uint8(d["x_adv"][:len(idx)])
+        return dequantize(d["x_adv"][:len(idx)])
     print(f"  {path} not found, generating PGD on the undefended model")
-    return quantize(attack_batched(lambda xb, yb: pgd(model, xb, yb, eps / 255), x, y, args.bs, args.device))
+    return requantize(attack_batched(lambda xb, yb: pgd(model, xb, yb, eps / 255), x, y, args.bs, args.device))
 
 
 def run_transforms(args, x, y, idx):
@@ -95,7 +95,7 @@ def run_transforms(args, x, y, idx):
                     continue                               # adaptive == oblivious without a defense
                 t = time.time()
                 dm = DefendedModel(model, d, bpda_on=True)
-                x_ad = quantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, eps / 255), x, y, args.bs, args.device))
+                x_ad = requantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, eps / 255), x, y, args.bs, args.device))
                 log_row(args.out, {**base, "attack": "pgd_true_grad" if d in DIFFERENTIABLE else "bpda_pgd",
                                    "eps": eps,
                                    "acc": round(acc_defended(model, d, x_ad, y, args.bs, args.device), 4),
@@ -113,7 +113,7 @@ def run_smoothing(args, x, y, idx):
                            "seconds": round(time.time() - t, 1)})
     for eps in args.eps:
         t = time.time()
-        x_adv = quantize(attack_batched(
+        x_adv = requantize(attack_batched(
             lambda xb, yb: eot_pgd(model, xb, yb, eps / 255, sigma=args.sigma, m=args.eot),
             x, y, args.bs, args.device))
         gen_s = time.time() - t

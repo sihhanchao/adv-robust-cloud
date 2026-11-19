@@ -22,4 +22,5 @@ adv/
 data/
 
 # Locust 的原始輸出（只上傳整理過的結果）
-results/raw/checkpoints/
+results/raw/
+checkpoints/

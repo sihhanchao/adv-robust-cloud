@@ -15,11 +15,11 @@ from attacks_defenses.defenses import DEFENSES, DIFFERENTIABLE  # noqa: E402
 from attacks_defenses.model_zoo import TinyNet  # noqa: E402
 from attacks_defenses.smoothing import smoothed_predict  # noqa: E402
 from common.attack_config import fixed_subset_indices  # noqa: E402
-from common.io import decode_npy, decode_png, encode_npy, encode_png, quantize, to_uint8  # noqa: E402
+from common.io import decode, decode_npy, decode_png, dequantize, encode_npy, encode_png, quantize, requantize  # noqa: E402
 
 torch.manual_seed(0)
 MODEL = TinyNet().eval()
-X = quantize(torch.rand(8, 3, 32, 32))
+X = requantize(torch.rand(8, 3, 32, 32))
 Y = torch.randint(0, 10, (8,))
 
 
@@ -30,10 +30,11 @@ def test_subset_is_prefix_and_fixed():
 
 
 def test_io_roundtrip():
-    u = to_uint8(X[0])
-    assert torch.equal(decode_png(encode_png(u)), u)
-    assert torch.equal(decode_npy(encode_npy(u)), u)
-    assert torch.equal(decode_png(encode_png(X[0])), u)       # float input is quantized the same way
+    assert torch.equal(dequantize(quantize(X)), X)
+    assert torch.equal(decode_png(encode_png(X[0])), X[:1])
+    assert torch.equal(decode_npy(encode_npy(X[0])), X[:1])
+    assert torch.equal(decode(encode_png(X[0])), X[:1])
+    assert torch.equal(decode(encode_npy(X[:1])), X[:1])
 
 
 def test_defenses_shape_range():
@@ -57,14 +58,14 @@ def test_pgd_stays_in_ball():
     for eps in (2, 8):
         e = eps / 255
         for adv in (pgd(MODEL, X, Y, e), fgsm(MODEL, X, Y, e)):
-            q = quantize(adv)
+            q = requantize(adv)
             assert (q - X).abs().max() <= e + 1e-6
             assert q.min() >= 0 and q.max() <= 1
 
 
 def test_bpda_attack_runs():
     dm = DefendedModel(MODEL, "jpeg75")
-    adv = quantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, 8 / 255), X, Y, bs=4, device="cpu"))
+    adv = requantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, 8 / 255), X, Y, bs=4, device="cpu"))
     assert (adv - X).abs().max() <= 8 / 255 + 1e-6
 
 

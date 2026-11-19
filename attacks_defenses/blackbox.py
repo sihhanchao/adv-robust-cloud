@@ -24,7 +24,7 @@ import torch.nn.functional as F
 from attacks_defenses.defenses import DEFENSES
 from attacks_defenses.model_zoo import get_model
 from common.attack_config import SQUARE_EPS, SQUARE_MAX_QUERIES, SQUARE_N_IMAGES, SQUARE_P_INIT
-from common.io import encode_npy, encode_png, load_cifar10_subset, quantize
+from common.io import encode_npy, encode_png, load_cifar10_subset, requantize
 
 
 class _QueryCounter(nn.Module):
@@ -77,7 +77,7 @@ class LocalModel(_QueryCounter):
     @torch.no_grad()
     def forward(self, x):
         self.queries += x.shape[0]
-        return F.log_softmax(self.model(self.fn(quantize(x))), dim=1)
+        return F.log_softmax(self.model(self.fn(requantize(x))), dim=1)
 
 
 def attack_one(wrapper, x1, y1, eps, max_queries, seed):
@@ -87,7 +87,7 @@ def attack_one(wrapper, x1, y1, eps, max_queries, seed):
         return dict(clean_correct=0, success="", queries=wrapper.queries - q0)
     atk = torchattacks.Square(wrapper, norm="Linf", eps=eps / 255, n_queries=max_queries, n_restarts=1,
                               p_init=SQUARE_P_INIT, loss="margin", resc_schedule=True, seed=seed, verbose=False)
-    x_adv = quantize(atk(x1, y1))
+    x_adv = requantize(atk(x1, y1))
     used = wrapper.queries - q0
     success = int(wrapper(x_adv).argmax(1).item() != y1.item())      # verification query, not counted
     return dict(clean_correct=1, success=success, queries=used)
