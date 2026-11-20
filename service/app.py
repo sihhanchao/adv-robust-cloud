@@ -126,6 +126,8 @@ async def predict(
             # TODO(team): confirm whether n > 1 should be restricted to model=gaussian
             # and whether it may be combined with an input-transformation defense.
             label, probs = smoothed_predict(net, x, n, SIGMA)
+            if torch.is_tensor(label):  # B's batched version: labels [1], vote shares [1, C]
+                label, probs = int(label[0]), probs[0]
             probs = [float(p) for p in probs]
         t3 = time.perf_counter()
 
