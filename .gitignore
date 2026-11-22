@@ -4,7 +4,7 @@ __pycache__/
 .DS_Store
 sample.png
 sample.jpg
-*.pt
+
 *.pth
 
 # GCP 金鑰與環境變數（外洩可能被盜刷）
@@ -23,7 +23,7 @@ data/
 
 # Locust 的原始輸出（只上傳整理過的結果）
 results/raw/
-checkpoints/
+
 
 plan.pdf
 output/pdf/*
