@@ -27,3 +27,11 @@ results/raw/
 
 plan.pdf
 output/pdf/*
+
+# Model weights: keep only the three trained models in git.
+# RobustBench downloads (checkpoints/cifar10/) and per-epoch training runs
+# (checkpoints/<mode>-*/, checkpoints/smoke/) are large and must not be committed.
+checkpoints/*
+!checkpoints/baseline.pt
+!checkpoints/gaussian.pt
+!checkpoints/fast_at.pt
