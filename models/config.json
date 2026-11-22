@@ -1,0 +1,14 @@
+{
+  "seed": 0,
+  "epochs": 1,
+  "train_samples": 1024,
+  "val_samples": 512,
+  "batch_size": 64,
+  "max_lr": 0.1,
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "warmup_fraction": 0.3,
+  "amp": true,
+  "gaussian": {"sigma": 0.25},
+  "fast_at": {"eps_pixels": 8, "step_pixels": 10}
+}
