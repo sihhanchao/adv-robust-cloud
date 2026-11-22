@@ -26,3 +26,4 @@ results/raw/
 checkpoints/
 
 plan.pdf
+output/pdf/*
