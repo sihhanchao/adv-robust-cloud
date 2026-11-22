@@ -1,0 +1,18 @@
+{
+  "seed": 0,
+  "epochs": 15,
+  "train_samples": 49488,
+  "val_samples": 512,
+  "batch_size": 64,
+  "max_lr": 0.1,
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "warmup_fraction": 0.3,
+  "amp": true,
+  "fast_at": {
+    "eps_pixels": 8,
+    "step_pixels": 10,
+    "collapse_score": 0.05,
+    "collapse_drop": 0.10
+  }
+}

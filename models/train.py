@@ -1,6 +1,8 @@
 import argparse
 import json
 from pathlib import Path
+from shutil import copyfile
+from tempfile import mkdtemp
 
 import torch
 import torch.nn.functional as F
@@ -9,6 +11,7 @@ from torchvision.datasets import CIFAR10
 from torchvision.transforms import ToTensor
 
 from attacks_defenses.adaptive import pgd
+from models.load import CHECKPOINT_DIR, load_model
 from service.stubs import PreActResNet18
 
 
@@ -27,24 +30,28 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("baseline", "gaussian", "fast_at"), default="baseline")
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.json"))
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--checkpoint-dir", type=Path, default=CHECKPOINT_DIR)
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     mode = args.mode
 
     torch.manual_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    dataset = CIFAR10("data", train=True, download=True, transform=ToTensor())
+    dataset = CIFAR10(args.data_dir, train=True, download=True, transform=ToTensor())
     val_samples = cfg["val_samples"]
     if not 0 < val_samples < len(dataset):
         parser.error("val_samples must leave at least one training and one validation image")
     indices = torch.randperm(len(dataset)).tolist()
     split = len(dataset) - val_samples
-    train_indices = indices[:split][:cfg["train_samples"]]
+    train_samples = cfg["train_samples"]
+    if type(train_samples) is not int or not 1 <= train_samples <= split:
+        parser.error(f"train_samples must be an integer between 1 and {split}")
+    train_indices = indices[:train_samples]
     train_set = Subset(dataset, train_indices)
     val_set = Subset(dataset, indices[split:])
     shuffle = torch.Generator().manual_seed(cfg["seed"])
     loader = DataLoader(train_set, batch_size=cfg["batch_size"], shuffle=True, generator=shuffle)
-    val_loader = DataLoader(val_set, batch_size=cfg["batch_size"])
 
     # Normalization runs inside the model, after noise or perturbation is added.
     model = PreActResNet18().to(device)
@@ -61,11 +68,20 @@ def main():
         scaler = torch.amp.GradScaler("cuda", enabled=amp)
     else:
         scaler = torch.cuda.amp.GradScaler(enabled=amp)
-    eps = cfg["fast_at"]["eps_pixels"] / 255
-    step = cfg["fast_at"]["step_pixels"] / 255
-    checkpoint = Path("checkpoints") / f"{mode}.pt"
-    checkpoint.parent.mkdir(exist_ok=True)
-    best_pgd = -1.0
+    if mode == "fast_at":
+        val_loader = DataLoader(val_set, batch_size=cfg["batch_size"])
+        eps = cfg["fast_at"]["eps_pixels"] / 255
+        step = cfg["fast_at"]["step_pixels"] / 255
+        collapse_score = cfg["fast_at"].get("collapse_score", 0.05)
+        collapse_drop = cfg["fast_at"].get("collapse_drop", 0.10)
+        if not 0 <= collapse_score <= 1 or not 0 < collapse_drop <= 1:
+            parser.error("collapse_score must be in [0,1] and collapse_drop in (0,1]")
+        tracked_bn = [m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d) and m.track_running_stats]
+        previous_score = None
+        best_pgd = -1.0
+    checkpoint = args.checkpoint_dir / f"{mode}.pt"
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(mkdtemp(prefix=f"{mode}-", dir=checkpoint.parent))
     print(f"Training {mode} on {device}, {len(train_set)} images")
 
     for epoch in range(cfg["epochs"]):
@@ -76,29 +92,45 @@ def main():
             if mode == "gaussian":
                 x = x + cfg["gaussian"]["sigma"] * torch.randn_like(x)
             elif mode == "fast_at":
-                x = pgd(model, x, y, eps, alpha=step, steps=1, random_start=True)
+                # Use batch statistics for PGD, updating the running buffers only for training.
+                for bn in tracked_bn:
+                    bn.track_running_stats = False
+                try:
+                    x = pgd(model, x, y, eps, alpha=step, steps=1, random_start=True)
+                finally:
+                    for bn in tracked_bn:
+                        bn.track_running_stats = True
             optimizer.zero_grad()
             with torch.autocast(device_type=device, enabled=amp):
                 loss = F.cross_entropy(model(x), y)
             scaler.scale(loss).backward()
+            scale = scaler.get_scale() if amp else None
             scaler.step(optimizer)
             scaler.update()
-            scheduler.step()
-            total_loss += loss.item() * x.size(0)
-        print(f"Epoch {epoch + 1}: loss={total_loss / len(train_set):.4f}")
+            if not amp or scaler.get_scale() >= scale:
+                scheduler.step()
+            total_loss += loss.detach() * x.size(0)
+        print(f"Epoch {epoch + 1}: loss={total_loss.item() / len(train_set):.4f}")
+        epoch_path = run_dir / f"epoch-{epoch + 1}.pt"
+        torch.save(model.state_dict(), epoch_path)
         if mode == "fast_at":
             score = pgd_accuracy(model, val_loader, device, eps)
             print(f"  PGD validation accuracy: {score:.1%}")
+            if previous_score is not None and score <= collapse_score and previous_score - score >= collapse_drop:
+                print(f"  PGD accuracy collapsed. Stopping with the best checkpoint ({best_pgd:.1%}).")
+                break
+            previous_score = score
             if score <= best_pgd:
                 continue
             best_pgd = score
-        torch.save(model.state_dict(), checkpoint)
+        # Publish the selected weights only after serialization completes.
+        pending = run_dir / "selected.tmp"
+        copyfile(epoch_path, pending)
+        pending.replace(checkpoint)
 
     print(f"Saved to {checkpoint}")
 
-    model = PreActResNet18().to(device)
-    model.load_state_dict(torch.load(checkpoint, map_location=device, weights_only=True))
-    model.eval()
+    model = load_model(mode, args.checkpoint_dir).to(device)
     x = val_set[0][0].unsqueeze(0).to(device)
     with torch.no_grad():
         logits = model(x)
