@@ -30,10 +30,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("baseline", "gaussian", "fast_at"), default="baseline")
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.json"))
+    parser.add_argument("--smoke", action="store_true", help="Run a short training and reload check")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
-    parser.add_argument("--checkpoint-dir", type=Path, default=CHECKPOINT_DIR)
+    parser.add_argument("--checkpoint-dir", type=Path)
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
+    if args.smoke:
+        cfg.update(cfg["smoke"])
+    checkpoint_dir = args.checkpoint_dir or (CHECKPOINT_DIR / "smoke" if args.smoke else CHECKPOINT_DIR)
     mode = args.mode
 
     torch.manual_seed(cfg["seed"])
@@ -79,7 +83,7 @@ def main():
         tracked_bn = [m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d) and m.track_running_stats]
         previous_score = None
         best_pgd = -1.0
-    checkpoint = args.checkpoint_dir / f"{mode}.pt"
+    checkpoint = checkpoint_dir / f"{mode}.pt"
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     run_dir = Path(mkdtemp(prefix=f"{mode}-", dir=checkpoint.parent))
     print(f"Training {mode} on {device}, {len(train_set)} images")
@@ -130,7 +134,7 @@ def main():
 
     print(f"Saved to {checkpoint}")
 
-    model = load_model(mode, args.checkpoint_dir).to(device)
+    model = load_model(mode, checkpoint_dir).to(device)
     x = val_set[0][0].unsqueeze(0).to(device)
     with torch.no_grad():
         logits = model(x)

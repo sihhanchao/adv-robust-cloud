@@ -1,7 +1,7 @@
 {
   "seed": 0,
-  "epochs": 1,
-  "train_samples": 1024,
+  "epochs": 15,
+  "train_samples": 49488,
   "val_samples": 512,
   "batch_size": 64,
   "max_lr": 0.1,
@@ -10,5 +10,11 @@
   "warmup_fraction": 0.3,
   "amp": true,
   "gaussian": {"sigma": 0.25},
-  "fast_at": {"eps_pixels": 8, "step_pixels": 10}
+  "fast_at": {
+    "eps_pixels": 8,
+    "step_pixels": 10,
+    "collapse_score": 0.05,
+    "collapse_drop": 0.10
+  },
+  "smoke": {"epochs": 1, "train_samples": 128, "val_samples": 32}
 }
