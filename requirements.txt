@@ -1,0 +1,3 @@
+# Full repository environment (Python 3.10+).
+-r attacks_defenses/requirements.txt
+-r service/requirements.txt
