@@ -40,12 +40,13 @@ Until A's `models/load.py` exists, `get_model` falls back to RobustBench stand-i
 python -m attacks_defenses.gen_pgd --model baseline
 
 # 2. Input transforms: clean, plain PGD, adaptive (BPDA for JPEG / bit depth, true gradient for blur)
-python -m attacks_defenses.evaluate --exp transforms --models baseline
+python -m attacks_defenses.evaluate --exp transforms --models baseline --steps 50
 
 # 3. Randomized smoothing: EOT-PGD, evaluated at N = 1, 10, 100 (GPU recommended; use --n 500 on CPU)
-python -m attacks_defenses.evaluate --exp smoothing --n 500
+python -m attacks_defenses.evaluate --exp smoothing --n 500 --steps 50 --eot 16
 
-# 3b. Attack strength check: 5x more PGD steps and 16 EOT draws; compare with the default rows
+# 3b. Attack strength check (done 11/22): 10 -> 50 steps, 8 -> 16 EOT draws changed accuracy by <= 5 points,
+#     so the final runs above use --steps 50 (and --eot 16 for smoothing)
 python -m attacks_defenses.evaluate --exp smoothing --n 100 --steps 50 --eot 16
 python -m attacks_defenses.evaluate --exp transforms --models baseline --defenses jpeg75 jpeg50 gauss5 --n 200 --steps 50
 

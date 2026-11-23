@@ -67,16 +67,18 @@ def acc_smoothed(model, x, y, n, sigma, bs, smooth_bs, device, seed=0):
 
 
 def oblivious_adv(model_name, model, eps, x, y, idx, args):
-    """PGD examples made on the undefended model. Uses adv/{model}_pgd_{eps}.pt if present."""
+    """PGD examples made on the undefended model. Uses adv/{model}_pgd_{eps}.pt (10-step files) if
+    present and --steps is the default; otherwise generates them with --steps."""
     path = os.path.join(args.adv_dir, f"{model_name}_pgd_{eps}.pt")
-    if os.path.exists(path):
+    if os.path.exists(path) and args.steps == PGD_STEPS:
         d = torch.load(path, map_location="cpu")
         if len(d["idx"]) < len(idx) or not torch.equal(d["idx"][:len(idx)], idx):
             raise ValueError(f"{path} was made on a different image subset")
         print(f"  using {path}")
         return dequantize(d["x_adv"][:len(idx)])
-    print(f"  {path} not found, generating PGD on the undefended model")
-    return requantize(attack_batched(lambda xb, yb: pgd(model, xb, yb, eps / 255), x, y, args.bs, args.device))
+    print(f"  generating {args.steps}-step PGD on the undefended model")
+    kw = attack_kwargs(args, eps)
+    return requantize(attack_batched(lambda xb, yb: pgd(model, xb, yb, eps / 255, **kw), x, y, args.bs, args.device))
 
 
 def attack_kwargs(args, eps):
@@ -103,7 +105,7 @@ def run_transforms(args, x, y, idx):
                 t = time.time()
                 if eps not in obl:
                     obl[eps] = oblivious_adv(mname, model, eps, x, y, idx, args)
-                log_row(args.out, {**base, "attack": "pgd_oblivious", "eps": eps,
+                log_row(args.out, {**base, "attack": attack_name("pgd_oblivious", args), "eps": eps,
                                    "acc": round(acc_defended(model, d, obl[eps], y, args.bs, args.device), 4),
                                    "seconds": round(time.time() - t, 1)})
                 if d == "none":

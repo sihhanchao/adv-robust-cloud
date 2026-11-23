@@ -67,17 +67,20 @@ def plot_transforms(rows, model, out):
              and (e is None or int(r["eps"]) == e)]
         return v[-1] if v else 0
 
-    def strongest_adaptive(d, e):
-        """Lowest accuracy over the adaptive attacks, including stronger runs such as bpda_pgd_s50."""
+    def strongest_prefix(d, e, prefixes):
+        """Lowest accuracy over attacks whose name starts with a prefix (default and e.g. _s50 runs)."""
         v = [float(r["acc"]) * 100 for r in t if r["defense"] == d and int(r["eps"]) == e
-             and r["attack"].startswith(("bpda_pgd", "pgd_true_grad"))]
+             and r["attack"].startswith(prefixes)]
         return min(v) if v else 0
+
+    def strongest_adaptive(d, e):
+        return strongest_prefix(d, e, ("bpda_pgd", "pgd_true_grad"))
 
     w = 0.27
     for ax, e in zip(axes[0], eps_list):
         xs = list(range(len(defs)))
         groups = [("clean", [last(d, ("clean",)) for d in defs], "#9e9e9e"),
-                  ("plain PGD (oblivious)", [last(d, ("pgd_oblivious",), e) for d in defs], "#1f77b4"),
+                  ("plain PGD (oblivious)", [strongest_prefix(d, e, ("pgd_oblivious",)) for d in defs], "#1f77b4"),
                   ("adaptive (BPDA / true grad)", [strongest_adaptive(d, e) for d in defs], "#ff7f0e")]
         for k, (label, vals, color) in enumerate(groups):
             bars = ax.bar([i + (k - 1) * w for i in xs], vals, w, label=label, color=color)
