@@ -45,6 +45,10 @@ python -m attacks_defenses.evaluate --exp transforms --models baseline
 # 3. Randomized smoothing: EOT-PGD, evaluated at N = 1, 10, 100 (GPU recommended; use --n 500 on CPU)
 python -m attacks_defenses.evaluate --exp smoothing --n 500
 
+# 3b. Attack strength check: 5x more PGD steps and 16 EOT draws; compare with the default rows
+python -m attacks_defenses.evaluate --exp smoothing --n 100 --steps 50 --eot 16
+python -m attacks_defenses.evaluate --exp transforms --models baseline --defenses jpeg75 jpeg50 gauss5 --n 200 --steps 50
+
 # 4. Black box: offline dry run first, then from the whitelisted VM against the API
 python -m attacks_defenses.blackbox --targets baseline:none --n 20
 python -m attacks_defenses.blackbox --url http://<API_INTERNAL_IP> --targets baseline:none baseline:<best_transform> fast_at:none
