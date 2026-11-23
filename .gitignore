@@ -27,3 +27,9 @@ results/raw/
 
 plan.pdf
 output/pdf/*
+
+# Model weights live on Kaggle (derekbian/adv-weight) / Cloud Storage, not in git.
+# This also covers RobustBench downloads (checkpoints/cifar10/) and per-epoch training runs.
+checkpoints/
+*.pt
+*.pth
