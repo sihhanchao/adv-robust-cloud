@@ -7,9 +7,15 @@ Experiments:
   smoothing   Gaussian model with randomized smoothing: clean and EOT-PGD, each evaluated at N in N_LIST
   clean       clean accuracy of models (sanity check)
 
+Attack strength check: --steps N (default 10) sets the number of PGD steps for the adaptive
+attacks and EOT-PGD; the step size scales as 2.5 * eps / steps. Rows from a non-default run are
+labelled e.g. bpda_pgd_s50 / eot_pgd_s50, so they sit next to the default rows in the same CSV.
+If accuracy barely changes with more steps (and more --eot draws), the attack has converged.
+
 Examples:
   python -m attacks_defenses.evaluate --exp transforms --models baseline
   python -m attacks_defenses.evaluate --exp smoothing --n 500
+  python -m attacks_defenses.evaluate --exp smoothing --n 100 --steps 50 --eot 16     # strength check
   python -m attacks_defenses.evaluate --exp transforms --models tiny --n 32 --device cpu   # smoke test
 """
 import argparse
@@ -24,7 +30,7 @@ from attacks_defenses.adaptive import DefendedModel, attack_batched, eot_pgd, pg
 from attacks_defenses.defenses import DEFENSES, DIFFERENTIABLE
 from attacks_defenses.model_zoo import get_model
 from attacks_defenses.smoothing import smoothed_predict
-from common.attack_config import EOT_SAMPLES, EPS_LIST, N_IMAGES, N_LIST, SIGMA
+from common.attack_config import EOT_SAMPLES, EPS_LIST, N_IMAGES, N_LIST, PGD_ALPHA_RATIO, PGD_STEPS, SIGMA
 from common.io import dequantize, load_cifar10_subset, requantize
 
 FIELDS = ["exp", "model", "defense", "attack", "eps", "n_rs", "eot", "n_images", "acc", "seconds", "timestamp"]
@@ -73,6 +79,15 @@ def oblivious_adv(model_name, model, eps, x, y, idx, args):
     return requantize(attack_batched(lambda xb, yb: pgd(model, xb, yb, eps / 255), x, y, args.bs, args.device))
 
 
+def attack_kwargs(args, eps):
+    """PGD steps and step size for the adaptive attacks: alpha = 2.5 * eps / steps (eps/4 at 10 steps)."""
+    return {"steps": args.steps, "alpha": eps / 255 * PGD_ALPHA_RATIO * PGD_STEPS / args.steps}
+
+
+def attack_name(base, args):
+    return base if args.steps == PGD_STEPS else f"{base}_s{args.steps}"
+
+
 def run_transforms(args, x, y, idx):
     for mname in args.models:
         model = get_model(mname, args.device)
@@ -95,8 +110,10 @@ def run_transforms(args, x, y, idx):
                     continue                               # adaptive == oblivious without a defense
                 t = time.time()
                 dm = DefendedModel(model, d, bpda_on=True)
-                x_ad = requantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, eps / 255), x, y, args.bs, args.device))
-                log_row(args.out, {**base, "attack": "pgd_true_grad" if d in DIFFERENTIABLE else "bpda_pgd",
+                kw = attack_kwargs(args, eps)
+                x_ad = requantize(attack_batched(lambda xb, yb: pgd(dm, xb, yb, eps / 255, **kw),
+                                                 x, y, args.bs, args.device))
+                log_row(args.out, {**base, "attack": attack_name("pgd_true_grad" if d in DIFFERENTIABLE else "bpda_pgd", args),
                                    "eps": eps,
                                    "acc": round(acc_defended(model, d, x_ad, y, args.bs, args.device), 4),
                                    "seconds": round(time.time() - t, 1)})
@@ -114,12 +131,12 @@ def run_smoothing(args, x, y, idx):
     for eps in args.eps:
         t = time.time()
         x_adv = requantize(attack_batched(
-            lambda xb, yb: eot_pgd(model, xb, yb, eps / 255, sigma=args.sigma, m=args.eot),
+            lambda xb, yb: eot_pgd(model, xb, yb, eps / 255, sigma=args.sigma, m=args.eot, **attack_kwargs(args, eps)),
             x, y, args.bs, args.device))
         gen_s = time.time() - t
         for n in args.n_list:
             t = time.time()
-            log_row(args.out, {**base, "attack": "eot_pgd", "eps": eps, "n_rs": n, "eot": args.eot,
+            log_row(args.out, {**base, "attack": attack_name("eot_pgd" if args.eot == EOT_SAMPLES else f"eot_pgd_m{args.eot}", args), "eps": eps, "n_rs": n, "eot": args.eot,
                                "acc": round(acc_smoothed(model, x_adv, y, n, args.sigma, args.bs, args.smooth_bs, args.device), 4),
                                "seconds": round(gen_s + time.time() - t, 1)})
 
@@ -141,6 +158,8 @@ def main():
     p.add_argument("--n-list", nargs="+", type=int, default=N_LIST)
     p.add_argument("--sigma", type=float, default=SIGMA)
     p.add_argument("--eot", type=int, default=EOT_SAMPLES)
+    p.add_argument("--steps", type=int, default=PGD_STEPS,
+                   help="PGD steps for the adaptive attacks and EOT-PGD (attack strength check)")
     p.add_argument("--n", type=int, default=N_IMAGES)
     p.add_argument("--bs", type=int, default=200)
     p.add_argument("--smooth-bs", type=int, default=2000, help="max noisy copies per forward pass")

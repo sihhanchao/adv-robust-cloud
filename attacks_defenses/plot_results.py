@@ -67,12 +67,18 @@ def plot_transforms(rows, model, out):
              and (e is None or int(r["eps"]) == e)]
         return v[-1] if v else 0
 
+    def strongest_adaptive(d, e):
+        """Lowest accuracy over the adaptive attacks, including stronger runs such as bpda_pgd_s50."""
+        v = [float(r["acc"]) * 100 for r in t if r["defense"] == d and int(r["eps"]) == e
+             and r["attack"].startswith(("bpda_pgd", "pgd_true_grad"))]
+        return min(v) if v else 0
+
     w = 0.27
     for ax, e in zip(axes[0], eps_list):
         xs = list(range(len(defs)))
         groups = [("clean", [last(d, ("clean",)) for d in defs], "#9e9e9e"),
                   ("plain PGD (oblivious)", [last(d, ("pgd_oblivious",), e) for d in defs], "#1f77b4"),
-                  ("adaptive (BPDA / true grad)", [last(d, ("bpda_pgd", "pgd_true_grad"), e) for d in defs], "#ff7f0e")]
+                  ("adaptive (BPDA / true grad)", [strongest_adaptive(d, e) for d in defs], "#ff7f0e")]
         for k, (label, vals, color) in enumerate(groups):
             bars = ax.bar([i + (k - 1) * w for i in xs], vals, w, label=label, color=color)
             ax.bar_label(bars, labels=[f"{v:.0f}" for v in vals], fontsize=7, padding=1)
@@ -97,7 +103,14 @@ def plot_smoothing(rows, out):
         return
     fig, ax = plt.subplots(figsize=(6, 4))
     for n in sorted({int(r["n_rs"]) for r in s}):
-        pts = sorted((int(r["eps"]), float(r["acc"]) * 100) for r in s if int(r["n_rs"]) == n)
+        # clean at eps 0; for eps > 0 the strongest EOT-PGD run (default or e.g. eot_pgd_s50)
+        best = {}
+        for r in s:
+            if int(r["n_rs"]) != n or not (r["attack"] == "clean" or r["attack"].startswith("eot_pgd")):
+                continue
+            e, acc = int(r["eps"]), float(r["acc"]) * 100
+            best[e] = min(best.get(e, acc), acc)
+        pts = sorted(best.items())
         ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=f"N = {n}")
     ax.set_xlabel("L-inf eps (/255), EOT-PGD")
     ax.set_ylabel("accuracy (%)")
