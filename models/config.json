@@ -1,6 +1,6 @@
 {
-  "seed": 0,
-  "epochs": 15,
+  "seed": 67,
+  "epochs": 200,
   "train_samples": 49488,
   "val_samples": 512,
   "batch_size": 64,

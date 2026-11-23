@@ -8,11 +8,25 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 from torchvision.datasets import CIFAR10
-from torchvision.transforms import ToTensor
+from torchvision.transforms import Compose, RandomCrop, RandomHorizontalFlip, ToTensor
 
 from attacks_defenses.adaptive import pgd
 from models.load import CHECKPOINT_DIR, load_model
 from service.stubs import PreActResNet18
+
+
+@torch.no_grad()
+def validation_metrics(model, loader, device):
+    model.eval()
+    total_loss = 0.0
+    total_correct = 0
+    for x, y in loader:
+        x, y = x.to(device), y.to(device)
+        logits = model(x)
+        total_loss += F.cross_entropy(logits, y, reduction="sum")
+        total_correct += (logits.argmax(1) == y).sum()
+    n = len(loader.dataset)
+    return total_loss.item() / n, total_correct.item() / n
 
 
 def pgd_accuracy(model, loader, device, eps):
@@ -42,20 +56,24 @@ def main():
 
     torch.manual_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    dataset = CIFAR10(args.data_dir, train=True, download=True, transform=ToTensor())
+    train_transform = Compose([RandomCrop(32, padding=4), RandomHorizontalFlip(), ToTensor()])
+    train_dataset = CIFAR10(args.data_dir, train=True, download=True, transform=train_transform)
     val_samples = cfg["val_samples"]
-    if not 0 < val_samples < len(dataset):
+    if not 0 < val_samples < len(train_dataset):
         parser.error("val_samples must leave at least one training and one validation image")
-    indices = torch.randperm(len(dataset)).tolist()
-    split = len(dataset) - val_samples
+    indices = torch.randperm(len(train_dataset)).tolist()
+    split = len(train_dataset) - val_samples
     train_samples = cfg["train_samples"]
     if type(train_samples) is not int or not 1 <= train_samples <= split:
         parser.error(f"train_samples must be an integer between 1 and {split}")
     train_indices = indices[:train_samples]
-    train_set = Subset(dataset, train_indices)
-    val_set = Subset(dataset, indices[split:])
+    val_dataset = CIFAR10(args.data_dir, train=True, transform=ToTensor())
+    train_set = Subset(train_dataset, train_indices)
+    val_set = Subset(val_dataset, indices[split:])
     shuffle = torch.Generator().manual_seed(cfg["seed"])
     loader = DataLoader(train_set, batch_size=cfg["batch_size"], shuffle=True, generator=shuffle)
+    val_generator = torch.Generator().manual_seed(cfg["seed"])
+    val_loader = DataLoader(val_set, batch_size=cfg["batch_size"], generator=val_generator)
 
     # Normalization runs inside the model, after noise or perturbation is added.
     model = PreActResNet18().to(device)
@@ -65,7 +83,7 @@ def main():
     )
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
         optimizer, max_lr=cfg["max_lr"], epochs=cfg["epochs"], steps_per_epoch=len(loader),
-        pct_start=cfg["warmup_fraction"], anneal_strategy="linear", cycle_momentum=False
+        pct_start=float(cfg["warmup_fraction"]), anneal_strategy="linear", cycle_momentum=False
     )
     amp = cfg["amp"] and device == "cuda"
     if hasattr(torch.amp, "GradScaler"):
@@ -73,7 +91,7 @@ def main():
     else:
         scaler = torch.cuda.amp.GradScaler(enabled=amp)
     if mode == "fast_at":
-        val_loader = DataLoader(val_set, batch_size=cfg["batch_size"])
+        pgd_loader = DataLoader(val_set, batch_size=cfg["batch_size"])
         eps = cfg["fast_at"]["eps_pixels"] / 255
         step = cfg["fast_at"]["step_pixels"] / 255
         collapse_score = cfg["fast_at"].get("collapse_score", 0.05)
@@ -91,6 +109,7 @@ def main():
     for epoch in range(cfg["epochs"]):
         model.train()
         total_loss = 0.0
+        total_correct = 0
         for x, y in loader:
             x, y = x.to(device), y.to(device)
             if mode == "gaussian":
@@ -106,7 +125,8 @@ def main():
                         bn.track_running_stats = True
             optimizer.zero_grad()
             with torch.autocast(device_type=device, enabled=amp):
-                loss = F.cross_entropy(model(x), y)
+                logits = model(x)
+                loss = F.cross_entropy(logits, y)
             scaler.scale(loss).backward()
             scale = scaler.get_scale() if amp else None
             scaler.step(optimizer)
@@ -114,11 +134,17 @@ def main():
             if not amp or scaler.get_scale() >= scale:
                 scheduler.step()
             total_loss += loss.detach() * x.size(0)
-        print(f"Epoch {epoch + 1}: loss={total_loss.item() / len(train_set):.4f}")
+            total_correct += (logits.detach().argmax(1) == y).sum()
+        val_loss, val_acc = validation_metrics(model, val_loader, device)
+        print(
+            f"Epoch {epoch + 1}: loss={total_loss.item() / len(train_set):.4f}, "
+            f"acc={total_correct.item() / len(train_set):.2%}, "
+            f"val_loss={val_loss:.4f}, val_acc={val_acc:.2%}"
+        )
         epoch_path = run_dir / f"epoch-{epoch + 1}.pt"
         torch.save(model.state_dict(), epoch_path)
         if mode == "fast_at":
-            score = pgd_accuracy(model, val_loader, device, eps)
+            score = pgd_accuracy(model, pgd_loader, device, eps)
             print(f"  PGD validation accuracy: {score:.1%}")
             if previous_score is not None and score <= collapse_score and previous_score - score >= collapse_drop:
                 print(f"  PGD accuracy collapsed. Stopping with the best checkpoint ({best_pgd:.1%}).")
