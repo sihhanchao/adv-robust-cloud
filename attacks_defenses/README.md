@@ -43,7 +43,7 @@ python -m attacks_defenses.gen_pgd --model baseline
 python -m attacks_defenses.evaluate --exp transforms --models baseline --steps 50
 
 # 3. Randomized smoothing: EOT-PGD, evaluated at N = 1, 10, 100 (GPU recommended; use --n 500 on CPU)
-python -m attacks_defenses.evaluate --exp smoothing --n 500 --steps 50 --eot 16
+python -m attacks_defenses.evaluate --exp smoothing --n 1000 --steps 50 --eot 16 --bs 100   # bs x eot images per step must fit in GPU memory
 
 # 3b. Attack strength check (done 11/22): 10 -> 50 steps, 8 -> 16 EOT draws changed accuracy by <= 5 points,
 #     so the final runs above use --steps 50 (and --eot 16 for smoothing)
