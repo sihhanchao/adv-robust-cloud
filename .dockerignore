@@ -1,0 +1,16 @@
+# Keep the Docker build context small and the image reproducible.
+.git
+.venv
+**/__pycache__
+*.pyc
+.DS_Store
+data/
+adv/
+results/
+sample.png
+sample.jpg
+*.ipynb
+test.md
+test.txt
+# RobustBench weights are downloaded inside the image at build time.
+checkpoints/cifar10/
