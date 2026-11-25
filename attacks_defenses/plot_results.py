@@ -33,6 +33,22 @@ def strongest(rows, model, defense, eps):
     return min(accs) if accs else None
 
 
+def reference_curve(rows, model="fast_at"):
+    """(eps, acc%) for an undefended model under its strongest PGD run, e.g. fast_at as a comparison line."""
+    best = {}
+    for r in rows:
+        if r["exp"] == "transforms" and r["model"] == model and r["defense"] == "none":
+            e, acc = int(r["eps"]), float(r["acc"]) * 100
+            best[e] = min(best.get(e, acc), acc)
+    return sorted(best.items())
+
+
+def plot_reference(ax, rows, model="fast_at"):
+    pts = reference_curve(rows, model)
+    if pts:
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], "k--", marker="s", label=f"{model} (PGD)")
+
+
 def plot_transforms(rows, model, out):
     t = [r for r in rows if r["exp"] == "transforms" and r["model"] == model]
     if not t:
@@ -41,7 +57,7 @@ def plot_transforms(rows, model, out):
     defenses = list(dict.fromkeys(r["defense"] for r in t))
     eps_list = sorted({int(r["eps"]) for r in t if int(r["eps"]) > 0})
 
-    fig, ax = plt.subplots(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(7.2, 4))
     for d in defenses:
         clean = [float(r["acc"]) for r in t if r["defense"] == d and r["attack"] == "clean"]
         xs, ys = [0], [clean[-1] if clean else None]
@@ -49,12 +65,13 @@ def plot_transforms(rows, model, out):
             xs.append(e)
             ys.append(strongest(rows, model, d, e))
         ax.plot(xs, [v * 100 if v is not None else float("nan") for v in ys], marker="o", label=d)
+    plot_reference(ax, rows)
     ax.set_xlabel("L-inf eps (/255)")
     ax.set_ylabel("accuracy (%)")
     n_img = t[-1]["n_images"]
     ax.set_title(f"{model}: accuracy under the strongest attack (n = {n_img})")
     ax.set_xticks([0] + eps_list)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.01, 0.5))
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(os.path.join(out, f"transforms_acc_vs_eps_{model}.png"), dpi=200)
@@ -115,6 +132,7 @@ def plot_smoothing(rows, out):
             best[e] = min(best.get(e, acc), acc)
         pts = sorted(best.items())
         ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=f"N = {n}")
+    plot_reference(ax, rows)
     ax.set_xlabel("L-inf eps (/255), EOT-PGD")
     ax.set_ylabel("accuracy (%)")
     ax.set_title("Randomized smoothing (sigma = 0.25)")
