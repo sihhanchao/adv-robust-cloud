@@ -53,3 +53,18 @@ Each cell shows accuracy under plain PGD → accuracy under the adaptive attack.
 - **Break-even comparison:** randomized smoothing at **N = 10** vs fast_at at **eps = 2/255**, where their robustness is comparable (72.4% vs 71.4%).
   - N = 1 (69.5%) is a cheaper sensitivity point.
   - At eps = 4/255 and 8/255 no smoothing setting matches fast_at, so report cost per robust-accuracy point there instead.
+
+## Offline vs online consistency
+
+Data: `results/consistency_results.csv`, produced by `attacks_defenses/consistency_check.py`.
+
+The check sends the same 50 test images to the API and through the offline path, using the same weights, `DEFENSES` and `common/io.py` decode. It then compares the predicted labels and class probabilities.
+
+| API | date | models x defenses | label agreement | max prob. difference |
+|---|---|---|---|---|
+| local uvicorn (MacBook Air) | 11/23 | baseline, gaussian x 7 | 50/50 in all 14 | 0 |
+| GCP e2-standard-2, us-east1 (Docker + nginx) | 11/30 | baseline, gaussian, fast_at x 7 | 50/50 in all 21 | <= 1.1e-6 |
+
+The online service returns the same predictions as the offline evaluation, so the offline robustness numbers above apply to the deployed API.
+- The small cloud differences come from x86 vs ARM floating point. They are well below the 1e-4 tolerance.
+- Randomized smoothing (gaussian, n = 10) returns 10 vote shares that sum to 1.
