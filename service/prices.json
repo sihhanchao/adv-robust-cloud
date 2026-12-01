@@ -1,0 +1,13 @@
+{
+  "_comment": "On-demand Compute Engine prices for the VMs used in the load tests. Check each value on https://cloud.google.com/compute/vm-instance-pricing (region: us-east1) before the final runs, then set verified to true and fill in retrieved.",
+  "region": "us-east1",
+  "currency": "USD",
+  "retrieved": "",
+  "verified": false,
+  "source": "Google Cloud, Compute Engine VM instance pricing, E2 standard, on-demand, us-east1",
+  "usd_per_hour": {
+    "e2-standard-2": 0.067006,
+    "e2-standard-4": 0.134012,
+    "e2-standard-8": 0.268024
+  }
+}
