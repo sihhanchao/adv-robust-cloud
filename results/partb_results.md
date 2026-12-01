@@ -26,7 +26,7 @@ Each cell shows accuracy under plain PGD → accuracy under the adaptive attack.
 | gauss3 | 93.6 | 23.4 → 13.4 | 2.4 → 0.7 | 0.0 → 0.0 |
 | gauss5 | 77.5 | 58.0 → **13.8** | 40.0 → **1.2** | 22.2 → **0.0** |
 
-## Randomized smoothing (gaussian model, sigma = 0.25) vs fast_at
+## Randomized smoothing (gaussian model, sigma = 0.25) vs adversarial training
 
 | | clean | eps = 2/255 | eps = 4/255 | eps = 8/255 |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ Each cell shows accuracy under plain PGD → accuracy under the adaptive attack.
 | smoothing, N = 10 | 83.7 | 72.4 | 56.5 | 24.8 |
 | smoothing, N = 100 | 84.4 | 72.6 | 55.4 | 24.9 |
 | fast_at (PGD) | 79.3 | 71.4 | 63.3 | 43.4 |
+| robustbench Sehwag2021Proxy_R18 (PGD) | 84.7 | 80.4 | 74.5 | 58.6 |
 
 ## Findings
 
@@ -45,7 +46,11 @@ Each cell shows accuracy under plain PGD → accuracy under the adaptive attack.
 4. **Randomized smoothing matches fast_at at eps = 2/255.**
    - N = 10 reaches 72.4% against fast_at's 71.4%, with higher clean accuracy (83.7% vs 79.3%).
    - At eps = 4/255 and 8/255 it falls well behind (56.5% vs 63.3%, and 24.8% vs 43.4%).
-5. **N = 10 is enough for smoothing.** N = 100 gives no gain in clean or robust accuracy at 10x the inference work. N = 1 loses about 3 points in both.
+5. **Our fast adversarial training sits well below a published ResNet-18 robust model.**
+   - RobustBench `Sehwag2021Proxy_R18` keeps 58.6% at eps = 8/255 with 84.7% clean accuracy; fast_at keeps 43.4% with 79.3%.
+   - fast_at is far cheaper to train than the published model; the cost analysis weighs that trade-off.
+   - Our 50-step PGD gives 58.6%, close to the AutoAttack accuracy RobustBench reports for this model (about 55.5%). This is another sign that our attack setting is strong.
+6. **N = 10 is enough for smoothing.** N = 100 gives no gain in clean or robust accuracy at 10x the inference work. N = 1 loses about 3 points in both.
 
 ## For the system and cost analysis (Part C)
 
