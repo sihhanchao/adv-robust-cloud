@@ -102,9 +102,14 @@ def main():
     core = (clean_ok & ~ok("adv_baseline", "baseline", "none") & ~ok("adv_jpeg_bpda", "baseline", "jpeg50")
             & ok("adv_fast_at", "fast_at", "none"))
     story = core & ok("adv_baseline", "baseline", "jpeg50")          # jpeg also survives the plain attack
-    chosen = story.nonzero().flatten().tolist()
-    if len(chosen) < args.k:                                          # fall back to the core story
-        chosen += [i for i in core.nonzero().flatten().tolist() if i not in chosen]
+    # prefer images that fit the full story, and one image per class so the examples vary
+    ranked = story.nonzero().flatten().tolist() + [i for i in core.nonzero().flatten().tolist() if not story[i]]
+    chosen, seen = [], set()
+    for i in ranked:
+        if int(y[i]) not in seen:
+            chosen.append(i)
+            seen.add(int(y[i]))
+    chosen += [i for i in ranked if i not in chosen]
     chosen = chosen[:args.k]
     print(f"{int(story.sum())} images fit the full story, {int(core.sum())} the core story; keeping {len(chosen)}")
     if not chosen:
@@ -149,7 +154,7 @@ def make_panel(chosen, imgs, preds, y, x, eps, args):
 
     cols = ["Original", f"Attack on baseline\n(PGD, eps={args.eps}/255)", "Perturbation\n(amplified)",
             "Adaptive attack\nthrough JPEG-50", "Attack on\nfast_at"]
-    fig, axes = plt.subplots(len(chosen), 5, figsize=(13, 3.1 * len(chosen)), squeeze=False)
+    fig, axes = plt.subplots(len(chosen), 5, figsize=(13, 3.6 * len(chosen)), squeeze=False)
     for r, i in enumerate(chosen):
         cells = [
             (imgs["clean"][i], [label("clean", "baseline", "none", i, "baseline")]),
@@ -170,8 +175,8 @@ def make_panel(chosen, imgs, preds, y, x, eps, args):
                 ax.text(0.5, -0.08 - 0.12 * k, text, transform=ax.transAxes, ha="center", va="top",
                         fontsize=9, color=color)
         axes[r][0].set_ylabel(f"true: {CLASSES[int(y[i])]}", fontsize=10)
-    fig.suptitle("Green = correct, red = fooled", fontsize=10, color="#57606a")
-    fig.tight_layout(h_pad=3.2)
+    fig.tight_layout(h_pad=5.0, rect=(0, 0.03, 1, 1))
+    fig.text(0.5, 0.005, "Green = correct prediction, red = fooled", ha="center", fontsize=10, color="#57606a")
     fig.savefig(os.path.join(args.out, "demo_panel.png"), dpi=200, bbox_inches="tight")
     plt.close(fig)
 
