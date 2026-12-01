@@ -73,3 +73,38 @@ The check sends the same 50 test images to the API and through the offline path,
 The online service returns the same predictions as the offline evaluation, so the offline robustness numbers above apply to the deployed API.
 - The small cloud differences come from x86 vs ARM floating point. They are well below the 1e-4 tolerance.
 - Randomized smoothing (gaussian, n = 10) returns 10 vote shares that sum to 1.
+
+## Black-box attack through the deployed API
+
+Data: `results/blackbox_images.csv`, `results/blackbox_summary.csv`, run log `results/blackbox_run.log`.
+
+**Setup.**
+- Attack: Square (score-based, L-inf, eps = 8/255) against the GCP API at `10.142.0.2:8080`.
+- Attacker: a whitelisted e2-small VM in us-east1, so no requests were rate limited.
+- Budget: 100 test images per target, at most 1000 queries per image. Each image is attacked separately, so query counts are exact.
+- Each query sends a lossless PNG and reads back the returned class probabilities.
+
+| target | clean | attack success | accuracy under attack | queries per success (median / mean) | queries per success incl. failed attempts |
+|---|---|---|---|---|---|
+| baseline | 98% | 96.9% | 3% | 101 / 176 | 207 |
+| baseline + jpeg50 | 77% | 96.1% | 3% | 33 / 96 | 137 |
+| fast_at | 84% | 26.2% | 62% | 84 / 231 | 3,062 |
+
+**Attacker cost.**
+- Assumed price: USD 1.50 per 1000 requests, Google Cloud Vision Label Detection list price for 1,001 to 5M units/month (cloud.google.com/vision/pricing, accessed 2026-12-01).
+- Time per success assumes the attacker is held to the API's 10 requests/s rate limit.
+
+| target | USD per successful attack | minutes per success at 10 req/s |
+|---|---|---|
+| baseline | 0.31 | 0.35 |
+| baseline + jpeg50 | 0.21 | 0.23 |
+| fast_at | 4.59 | 5.1 |
+
+**Findings.**
+1. An attacker who only sees the API's probabilities breaks the undefended model on 97% of images, typically within about 100 queries, for about 30 cents per success.
+2. JPEG compression does not help in the black-box setting. It lowers clean accuracy, and the attack needs even fewer queries (median 33).
+3. Adversarial training is the only defense that holds up.
+   - Within 1000 queries only 26% of fast_at's correctly classified images are broken.
+   - Each success costs about 15x more queries and money than on the undefended model.
+4. The black-box attack is weaker than white-box PGD on fast_at: 62% accuracy under attack, against 43.4% under white-box PGD. A larger query budget would push this number down, so the 62% is an upper bound on black-box robustness.
+5. These numbers come from 100 images each, so clean accuracy differs slightly from the 2000-image runs (about ±4 points).

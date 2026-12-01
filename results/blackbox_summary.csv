@@ -1,0 +1,4 @@
+target,mode,eps,max_queries,n_images,clean_acc,attack_success_rate,robust_acc,mean_queries_success,median_queries_success,total_queries,rate_limited_responses,wall_seconds,timestamp
+baseline:none,api,8,1000,100,0.98,0.9694,0.03,175.6,101,19699,0,717.3,2026-12-01T19:00:32
+baseline:jpeg50,api,8,1000,100,0.77,0.961,0.03,96.4,33,10170,0,378.1,2026-12-01T19:00:32
+fast_at:none,api,8,1000,100,0.84,0.2619,0.62,231.4,84,67355,0,2577.4,2026-12-01T19:00:32

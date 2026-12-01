@@ -1,0 +1,4 @@
+target,eps,n_images,successes,total_queries,queries_per_success,usd_per_success,usd_per_1k_requests,price_source,rate_limit_rps,minutes_per_success
+baseline:none,8,100,95,19699,207.4,0.311,1.5,"Google Cloud Vision API, Label Detection, USD 1.50 per 1000 units (1,001-5M units/month), cloud.google.com/vision/pricing, accessed 2026-12-01",10.0,0.35
+baseline:jpeg50,8,100,74,10170,137.4,0.2061,1.5,"Google Cloud Vision API, Label Detection, USD 1.50 per 1000 units (1,001-5M units/month), cloud.google.com/vision/pricing, accessed 2026-12-01",10.0,0.23
+fast_at:none,8,100,22,67355,3061.6,4.5924,1.5,"Google Cloud Vision API, Label Detection, USD 1.50 per 1000 units (1,001-5M units/month), cloud.google.com/vision/pricing, accessed 2026-12-01",10.0,5.1
