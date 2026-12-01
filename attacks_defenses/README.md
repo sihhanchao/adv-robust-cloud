@@ -18,6 +18,7 @@ Owner: Yiran Jiao. All commands run from the repo root (`python -m attacks_defen
 | `attacks_defenses/certify.py` | Cohen CERTIFY, L2 certified accuracy and the matching L-inf eps (stretch goal) |
 | `attacks_defenses/attacker_cost.py` | Queries and USD per successful attack (stretch goal) |
 | `attacks_defenses/plot_results.py` | Figures for the report |
+| `attacks_defenses/make_demo.py` | Demo images: clean vs adversarial examples, panel for slides, PNGs for the live API demo |
 | `attacks_defenses/consistency_check.py` | Offline vs API predictions on the same images (11/23 integration test) |
 | `attacks_defenses/kaggle_partb.ipynb` | Runs the experiments on a Kaggle GPU and packs the results |
 | `tests/test_partb.py` | Smoke tests with a tiny random model and no downloads |
