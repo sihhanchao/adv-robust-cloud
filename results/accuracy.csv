@@ -61,3 +61,7 @@ smoothing,gaussian,rs_sigma0.25,eot_pgd_m16_s50,4,100,16,1000,0.554,677.8,2026-1
 smoothing,gaussian,rs_sigma0.25,eot_pgd_m16_s50,8,1,16,1000,0.262,630.4,2026-11-25T00:13:13
 smoothing,gaussian,rs_sigma0.25,eot_pgd_m16_s50,8,10,16,1000,0.248,633.8,2026-11-25T00:13:17
 smoothing,gaussian,rs_sigma0.25,eot_pgd_m16_s50,8,100,16,1000,0.249,676.6,2026-11-25T00:14:03
+transforms,robustbench,none,clean,0,,,2000,0.847,5.4,2026-12-01T03:15:28
+transforms,robustbench,none,pgd_oblivious_s50,2,,,2000,0.8035,74.6,2026-12-01T03:16:42
+transforms,robustbench,none,pgd_oblivious_s50,4,,,2000,0.745,78.8,2026-12-01T03:18:01
+transforms,robustbench,none,pgd_oblivious_s50,8,,,2000,0.586,78.8,2026-12-01T03:19:20

@@ -43,10 +43,15 @@ def reference_curve(rows, model="fast_at"):
     return sorted(best.items())
 
 
-def plot_reference(ax, rows, model="fast_at"):
-    pts = reference_curve(rows, model)
-    if pts:
-        ax.plot([p[0] for p in pts], [p[1] for p in pts], "k--", marker="s", label=f"{model} (PGD)")
+REFERENCE_STYLES = {"fast_at": ("k--", "s"), "robustbench": ("k:", "^")}
+
+
+def plot_reference(ax, rows):
+    """Adversarially trained models under PGD, drawn as black comparison lines."""
+    for model, (style, marker) in REFERENCE_STYLES.items():
+        pts = reference_curve(rows, model)
+        if pts:
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], style, marker=marker, label=f"{model} (PGD)")
 
 
 def plot_transforms(rows, model, out):
