@@ -1,0 +1,29 @@
+example,test_index,label,file,model,defense,shown_as,prediction,confidence,correct
+ex1_ship,1917,ship,raw/ex1_ship_clean.png,baseline,none,baseline,ship,0.999,1
+ex1_ship,1917,ship,raw/ex1_ship_adv_baseline.png,baseline,none,baseline,dog,1.0,0
+ex1_ship,1917,ship,raw/ex1_ship_clean.png,baseline,jpeg50,baseline + jpeg50,ship,0.998,1
+ex1_ship,1917,ship,raw/ex1_ship_adv_baseline.png,baseline,jpeg50,baseline + jpeg50 (plain attack),ship,0.997,1
+ex1_ship,1917,ship,raw/ex1_ship_adv_jpeg_bpda.png,baseline,jpeg50,baseline + jpeg50 (adaptive),deer,1.0,0
+ex1_ship,1917,ship,raw/ex1_ship_clean.png,fast_at,none,fast_at,ship,0.967,1
+ex1_ship,1917,ship,raw/ex1_ship_adv_fast_at.png,fast_at,none,fast_at,ship,0.686,1
+ex2_frog,429,frog,raw/ex2_frog_clean.png,baseline,none,baseline,frog,0.997,1
+ex2_frog,429,frog,raw/ex2_frog_adv_baseline.png,baseline,none,baseline,truck,1.0,0
+ex2_frog,429,frog,raw/ex2_frog_clean.png,baseline,jpeg50,baseline + jpeg50,frog,0.991,1
+ex2_frog,429,frog,raw/ex2_frog_adv_baseline.png,baseline,jpeg50,baseline + jpeg50 (plain attack),frog,0.721,1
+ex2_frog,429,frog,raw/ex2_frog_adv_jpeg_bpda.png,baseline,jpeg50,baseline + jpeg50 (adaptive),automobile,0.767,0
+ex2_frog,429,frog,raw/ex2_frog_clean.png,fast_at,none,fast_at,frog,0.953,1
+ex2_frog,429,frog,raw/ex2_frog_adv_fast_at.png,fast_at,none,fast_at,frog,0.856,1
+ex3_automobile,8837,automobile,raw/ex3_automobile_clean.png,baseline,none,baseline,automobile,0.999,1
+ex3_automobile,8837,automobile,raw/ex3_automobile_adv_baseline.png,baseline,none,baseline,ship,1.0,0
+ex3_automobile,8837,automobile,raw/ex3_automobile_clean.png,baseline,jpeg50,baseline + jpeg50,automobile,1.0,1
+ex3_automobile,8837,automobile,raw/ex3_automobile_adv_baseline.png,baseline,jpeg50,baseline + jpeg50 (plain attack),automobile,0.998,1
+ex3_automobile,8837,automobile,raw/ex3_automobile_adv_jpeg_bpda.png,baseline,jpeg50,baseline + jpeg50 (adaptive),truck,0.984,0
+ex3_automobile,8837,automobile,raw/ex3_automobile_clean.png,fast_at,none,fast_at,automobile,0.981,1
+ex3_automobile,8837,automobile,raw/ex3_automobile_adv_fast_at.png,fast_at,none,fast_at,automobile,0.823,1
+ex4_truck,5916,truck,raw/ex4_truck_clean.png,baseline,none,baseline,truck,1.0,1
+ex4_truck,5916,truck,raw/ex4_truck_adv_baseline.png,baseline,none,baseline,ship,1.0,0
+ex4_truck,5916,truck,raw/ex4_truck_clean.png,baseline,jpeg50,baseline + jpeg50,truck,0.998,1
+ex4_truck,5916,truck,raw/ex4_truck_adv_baseline.png,baseline,jpeg50,baseline + jpeg50 (plain attack),truck,0.994,1
+ex4_truck,5916,truck,raw/ex4_truck_adv_jpeg_bpda.png,baseline,jpeg50,baseline + jpeg50 (adaptive),cat,0.993,0
+ex4_truck,5916,truck,raw/ex4_truck_clean.png,fast_at,none,fast_at,truck,0.898,1
+ex4_truck,5916,truck,raw/ex4_truck_adv_fast_at.png,fast_at,none,fast_at,truck,0.614,1
