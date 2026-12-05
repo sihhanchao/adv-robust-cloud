@@ -14,3 +14,13 @@ e2-standard-2,smoothing N=10,gaussian,none,10,4.5,32,256.6,271.8,7299.4,0.004174
 e2-standard-2,smoothing N=25,gaussian,none,25,1.8,32,617.5,652.9,17752.0,0.010155,,
 e2-standard-2,smoothing N=50,gaussian,none,50,0.9,32,1198.0,1256.1,34518.1,0.019656,,
 e2-standard-2,smoothing N=100,gaussian,none,100,0.5,8,2356.3,2465.1,17252.1,0.03878,0.844,0.726
+e2-standard-4,baseline,baseline,none,1,78.0,32,32.9,35.1,426.7,0.000477,0.95,0.059
+e2-standard-4,baseline + jpeg50,baseline,jpeg50,1,77.1,32,33.3,35.3,430.9,0.000483,0.7465,0.5105
+e2-standard-4,fast_at,fast_at,none,1,78.3,32,32.7,35.5,425.8,0.000476,0.793,0.714
+e2-standard-4,smoothing N=1,gaussian,none,1,78.6,32,32.2,34.4,423.3,0.000473,0.807,0.695
+e2-standard-4,smoothing N=10,gaussian,none,10,9.2,8,252.6,260.5,1089.7,0.004032,0.837,0.724
+e2-standard-8,baseline,baseline,none,1,226.0,32,23.1,25.2,149.6,0.000329,0.95,0.059
+e2-standard-8,baseline + jpeg50,baseline,jpeg50,1,225.8,32,23.4,25.7,149.2,0.00033,0.7465,0.5105
+e2-standard-8,fast_at,fast_at,none,1,228.6,32,23.2,25.8,147.8,0.000326,0.793,0.714
+e2-standard-8,smoothing N=1,gaussian,none,1,232.0,32,23.1,25.3,145.0,0.000321,0.807,0.695
+e2-standard-8,smoothing N=10,gaussian,none,10,28.7,8,158.7,165.8,290.1,0.002593,0.837,0.724

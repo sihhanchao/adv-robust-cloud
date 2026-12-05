@@ -5,8 +5,9 @@ Does the per-IP rate limit protect normal users from one flooding client?
     python -m loadtest.exp_c_report --legit results/expc_legit.csv --attacker results/expc_attacker.csv
 
 Writes results/ratelimit_expc.csv / .md and results/figures/loadtest/ratelimit_expc.png:
-normal users' latency and throughput in three scenarios (no attacker, attacker held to
-the rate limit, attacker on the whitelist), for baseline and smoothing N = 10.
+normal users' latency and throughput with no attacker, with an attacker held to a per-IP
+limit of 2 or 10 req/s, and with an attacker on the whitelist (no limit), for baseline and
+smoothing N = 10. Scenarios without data are skipped.
 """
 from __future__ import annotations
 
@@ -14,8 +15,8 @@ import argparse
 import csv
 from pathlib import Path
 
-SCENARIOS = [("none", "no attacker"), ("limited", "attacker, rate limited"),
-             ("unlimited", "attacker, not limited")]
+SCENARIOS = [("none", "no attacker"), ("limited2", "attacker, limit 2 req/s"),
+             ("limited", "attacker, limit 10 req/s"), ("unlimited", "attacker, no limit")]
 CONFIGS = [(("baseline", "none", "1"), "baseline"), (("gaussian", "none", "10"), "smoothing N=10")]
 
 
@@ -65,7 +66,7 @@ def main():
     args.out.with_suffix(".md").write_text(
         "# Rate-limit experiment C: does the limit protect normal users?\n\n"
         "4 normal users at ~20% of the VM's capacity; one attacker with 8 closed-loop users; "
-        "nginx limit 10 req/s per IP (burst 20).\n\n" + "\n".join(md) + "\n")
+        "nginx limit per IP with burst 20; normal users are on the whitelist.\n\n" + "\n".join(md) + "\n")
     print("\n".join(md))
     print(f"\nwrote {args.out} and {args.out.with_suffix('.md')}")
 
@@ -74,14 +75,14 @@ def main():
     import matplotlib.pyplot as plt
     from loadtest.plot_results import INK, SERIES  # shared style
 
-    fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, (cfg, cname) in zip(axes, CONFIGS):
         rows = [r for r in out if r["config"] == cname]
         names = [r["scenario"].replace(", ", ",\n") for r in rows]
         p50 = [float(r["legit_p50_ms"]) for r in rows]
         p95 = [float(r["legit_p95_ms"]) for r in rows]
         xs = range(len(rows))
-        ax.bar(xs, p50, 0.55, color=[SERIES[i % 3] for i in xs], edgecolor="white", linewidth=2)
+        ax.bar(xs, p50, 0.55, color=SERIES[0], edgecolor="white", linewidth=2)
         ax.hlines(p95, [x - 0.2 for x in xs], [x + 0.2 for x in xs], color=INK, linewidth=2)
         for x, v, top in zip(xs, p50, p95):
             ax.annotate(f"{v:,.0f} ms", (x, max(v, top)), xytext=(0, 4), textcoords="offset points",

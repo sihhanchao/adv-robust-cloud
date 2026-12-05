@@ -1,0 +1,18 @@
+15 runs x 180s  ->  about 46 minutes
+health ok: ['baseline', 'fast_at', 'gaussian', 'robustbench']  sources={'models': 'models.load', 'defenses': 'attacks_defenses.defenses', 'smoothing': 'attacks_defenses.smoothing'}
+[1/15] model=baseline defense=none n=1 users=1 ... 42.473 rps, p50 23.05 ms, p95 25.24 ms, errors 0 (429: 0)
+[2/15] model=baseline defense=none n=1 users=8 ... 222.267 rps, p50 35.07 ms, p95 39.44 ms, errors 0 (429: 0)
+[3/15] model=baseline defense=none n=1 users=32 ... 226.04 rps, p50 140.54 ms, p95 149.56 ms, errors 0 (429: 0)
+[4/15] model=baseline defense=jpeg50 n=1 users=1 ... 41.76 rps, p50 23.45 ms, p95 25.68 ms, errors 0 (429: 0)
+[5/15] model=baseline defense=jpeg50 n=1 users=8 ... 214.567 rps, p50 36.21 ms, p95 41.5 ms, errors 0 (429: 0)
+[6/15] model=baseline defense=jpeg50 n=1 users=32 ... 225.8 rps, p50 140.86 ms, p95 149.2 ms, errors 0 (429: 0)
+[7/15] model=fast_at defense=none n=1 users=1 ... 42.033 rps, p50 23.25 ms, p95 25.77 ms, errors 0 (429: 0)
+[8/15] model=fast_at defense=none n=1 users=8 ... 220.927 rps, p50 35.24 ms, p95 40.11 ms, errors 0 (429: 0)
+[9/15] model=fast_at defense=none n=1 users=32 ... 228.633 rps, p50 139.01 ms, p95 147.8 ms, errors 0 (429: 0)
+[10/15] model=gaussian defense=none n=1 users=1 ... 42.36 rps, p50 23.07 ms, p95 25.29 ms, errors 0 (429: 0)
+[11/15] model=gaussian defense=none n=1 users=8 ... 222.46 rps, p50 35.01 ms, p95 39.53 ms, errors 0 (429: 0)
+[12/15] model=gaussian defense=none n=1 users=32 ... 232.027 rps, p50 136.95 ms, p95 144.96 ms, errors 0 (429: 0)
+[13/15] model=gaussian defense=none n=10 users=1 ... 6.28 rps, p50 158.7 ms, p95 165.79 ms, errors 0 (429: 0)
+[14/15] model=gaussian defense=none n=10 users=8 ... 28.713 rps, p50 277.44 ms, p95 290.09 ms, errors 0 (429: 0)
+[15/15] model=gaussian defense=none n=10 users=32 ... 28.647 rps, p50 1115.88 ms, p95 1147.08 ms, errors 0 (429: 0)
+wrote 15 rows to results/loadtest_e2-8.csv
