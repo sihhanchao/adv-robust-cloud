@@ -1,13 +1,13 @@
 {
-  "_comment": "On-demand Compute Engine prices for the VMs used in the load tests. Check each value on https://cloud.google.com/compute/vm-instance-pricing (region: us-east1) before the final runs, then set verified to true and fill in retrieved.",
+  "_comment": "On-demand Compute Engine prices for the VMs used in the load tests, read from the official pricing page with the region selector set to South Carolina (us-east1).",
   "region": "us-east1",
   "currency": "USD",
-  "retrieved": "",
-  "verified": false,
-  "source": "Google Cloud, Compute Engine VM instance pricing, E2 standard, on-demand, us-east1",
+  "retrieved": "2026-12-05",
+  "verified": true,
+  "source": "Google Cloud, Compute Engine general-purpose VM pricing, E2 standard, on-demand (default), South Carolina (us-east1), https://cloud.google.com/products/compute/pricing/general-purpose#e2-machine-types, accessed 2026-12-05",
   "usd_per_hour": {
-    "e2-standard-2": 0.067006,
-    "e2-standard-4": 0.134012,
-    "e2-standard-8": 0.268024
+    "e2-standard-2": 0.06701142,
+    "e2-standard-4": 0.13402284,
+    "e2-standard-8": 0.26804568
   }
 }

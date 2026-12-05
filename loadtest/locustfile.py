@@ -9,6 +9,7 @@ Settings come from environment variables, which loadtest/run_bench.py sets:
     LT_N         noise samples         (default 1)
     LT_IMAGES    folder of PNG files   (default loadtest/images)
     LT_LOG       per-request CSV log   (optional; written when the run stops)
+    LT_RATE      requests/s per user   (optional; default 0 = no think time, closed loop)
 
 Run by hand, for a quick look:
     LT_MODEL=baseline locust -f loadtest/locustfile.py --headless \
@@ -23,13 +24,15 @@ import random
 import time
 from pathlib import Path
 
-from locust import HttpUser, constant, events, task
+import gevent
+from locust import HttpUser, constant, constant_throughput, events, task
 
 MODEL = os.environ.get("LT_MODEL", "baseline")
 DEFENSE = os.environ.get("LT_DEFENSE", "none")
 N = int(os.environ.get("LT_N", "1"))
 IMAGE_DIR = Path(os.environ.get("LT_IMAGES", Path(__file__).parent / "images"))
 LOG_PATH = os.environ.get("LT_LOG")
+RATE = float(os.environ.get("LT_RATE", "0"))
 
 IMAGES = [p.read_bytes() for p in sorted(IMAGE_DIR.glob("*.png"))]
 if not IMAGES:
@@ -40,7 +43,19 @@ ROWS: list[tuple] = []
 
 
 class PredictUser(HttpUser):
-    wait_time = constant(0)
+    # LT_RATE > 0 models normal users who send at a steady pace (each user aims for
+    # RATE requests/s and never faster); 0 sends the next request right away.
+    wait_time = constant_throughput(RATE) if RATE > 0 else constant(0)
+
+    def on_start(self):
+        # Users start at the same moment; without a random offset, steady-pace users
+        # stay in step and their requests always arrive together.
+        if RATE > 0:
+            gevent.sleep(random.uniform(0, 1 / RATE))
+            # constant_throughput measures from when the user was created, so it would
+            # subtract this sleep from the next wait and pull the users back into step.
+            # Restart its clock from now to keep the random offset.
+            self._cp_last_run = time.perf_counter()
 
     @task
     def predict(self):

@@ -1,0 +1,4 @@
+option,model,defense,n,machine,train_usd,peak_rps,usd_per_1k,clean_acc,robust_acc_eps2,total_usd_1e4,total_usd_1e5,total_usd_1e6,total_usd_1e7,total_usd_1e8,breakeven_vs_ref,usd_per_1M_per_robust_point,price_verified
+fast_at,fast_at,none,1,e2-standard-2,0.2869,38.5,0.000483,0.793,0.714,0.2917,0.3352,0.7704,5.1218,48.6357,,0.006772,True
+smoothing N=10,gaussian,none,10,e2-standard-2,0.147,4.46,0.004174,0.837,0.724,0.1887,0.5644,4.3206,41.8831,417.5076,"37,912",0.057646,True
+smoothing N=1,gaussian,none,1,e2-standard-2,0.147,36.31,0.000513,0.807,0.695,0.1521,0.1983,0.6597,5.2739,51.4161,"4,790,533",0.007377,True

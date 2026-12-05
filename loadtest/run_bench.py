@@ -19,6 +19,10 @@ Presets (from results/partb_results.md, "For the system and cost analysis"):
     models     each of the 4 models, no defense
     all        everything above (duplicates removed)
 
+Instead of a preset, --configs runs exactly the settings given (model:defense:n).
+--rate sets a steady request rate per user (normal users); --label tags every row
+(e.g. the rate-limit scenario), so runs of the same setting can be told apart.
+
 Use --dry-run to see the plan and how long it will take.
 Per-request logs go to results/raw/loadtest/ (ignored by git).
 """
@@ -60,7 +64,7 @@ COLUMNS = [
     "duration_s", "warmup_s", "window_s", "requests", "ok", "errors", "http_429",
     "throughput_rps", "latency_mean_ms", "latency_p50_ms", "latency_p95_ms", "latency_p99_ms",
     "server_decode_ms", "server_preprocess_ms", "server_inference_ms",
-    "window_start", "window_end", "raw_log",
+    "window_start", "window_end", "raw_log", "label", "rate_per_user",
 ]
 
 
@@ -125,12 +129,14 @@ def check_health(host: str, configs) -> None:
 
 
 def run_one(args, model, defense, n, users, raw_dir: Path) -> dict:
-    tag = f"{args.machine}_{model}_{defense}_n{n}_u{users}_{int(time.time())}"
+    label = f"{args.label}_" if args.label else ""
+    tag = f"{args.machine}_{label}{model}_{defense}_n{n}_u{users}_{int(time.time())}"
     log_path = raw_dir / f"{tag}.csv"
     env = {
         **os.environ,
         "LT_MODEL": model, "LT_DEFENSE": defense, "LT_N": str(n),
         "LT_IMAGES": str(args.images), "LT_LOG": str(log_path),
+        "LT_RATE": str(args.rate),
     }
     cmd = [
         sys.executable, "-m", "locust", "-f", str(LOCUSTFILE), "--headless",
@@ -143,7 +149,8 @@ def run_one(args, model, defense, n, users, raw_dir: Path) -> dict:
     with open(locust_out, "w") as out:
         subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, check=False)
     if not log_path.exists():
-        raise RuntimeError(f"Locust wrote no log for {tag}; see {locust_out}")
+        tail = "".join(locust_out.read_text().splitlines(keepends=True)[-8:])
+        raise SystemExit(f"\nLocust failed for {tag}. Last lines of {locust_out}:\n{tail}")
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "machine": args.machine, "workers": args.workers, "host": args.host,
@@ -151,6 +158,7 @@ def run_one(args, model, defense, n, users, raw_dir: Path) -> dict:
         "duration_s": args.duration, "warmup_s": args.warmup,
         **summarize(log_path, args.duration, args.warmup),
         "raw_log": str(log_path),
+        "label": args.label, "rate_per_user": args.rate,
     }
 
 
@@ -160,6 +168,11 @@ def main():
     ap.add_argument("--machine", required=True, help="machine type of the API VM, e.g. e2-standard-2 (a key in service/prices.json)")
     ap.add_argument("--workers", type=int, default=None, help="uvicorn workers on the API VM, recorded in the CSV")
     ap.add_argument("--preset", choices=sorted(PRESETS), default="core")
+    ap.add_argument("--configs", nargs="+", default=None, metavar="MODEL:DEFENSE:N",
+                    help="run exactly these settings instead of a preset")
+    ap.add_argument("--rate", type=float, default=0.0,
+                    help="requests/s per user (default 0: closed loop, no think time)")
+    ap.add_argument("--label", default="", help="tag stored in the CSV, e.g. the scenario name")
     ap.add_argument("--users", type=int, nargs="+", default=None, help="concurrency levels (default 1 8 32; quick: 1 8)")
     ap.add_argument("--duration", type=int, default=None, help="seconds per run (default 180; quick: 40)")
     ap.add_argument("--warmup", type=int, default=None, help="seconds dropped at the start (default 30; quick: 10)")
@@ -178,7 +191,13 @@ def main():
         raise SystemExit("--warmup must be shorter than --duration")
     args.host = args.host.rstrip("/")
 
-    configs = PRESETS[args.preset]
+    if args.configs:
+        try:
+            configs = [(m, d, int(n)) for m, d, n in (c.split(":") for c in args.configs)]
+        except ValueError:
+            raise SystemExit("--configs entries look like baseline:none:1 or gaussian:none:10")
+    else:
+        configs = PRESETS[args.preset]
     runs = [(m, d, n, u) for (m, d, n) in configs for u in args.users]
     minutes = len(runs) * (args.duration + args.pause) / 60
     print(f"{len(runs)} runs x {args.duration}s  ->  about {minutes:.0f} minutes")
@@ -203,7 +222,7 @@ def main():
             f.flush()  # keep finished runs even if a later one crashes
             print(f"{row['throughput_rps']} rps, p50 {row['latency_p50_ms']} ms, "
                   f"p95 {row['latency_p95_ms']} ms, errors {row['errors']} (429: {row['http_429']})")
-            if row["http_429"]:
+            if row["http_429"] and not args.label:
                 print("   ! got 429s: the load generator's IP is not on the nginx whitelist")
             time.sleep(args.pause)
     print(f"wrote {len(runs)} rows to {args.out}")

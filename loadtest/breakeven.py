@@ -44,7 +44,9 @@ def parse_option(text: str) -> tuple:
 def read_train_costs(path: Path, model_col: str, usd_col: str) -> dict[str, float]:
     """Training cost per model from A's CSV. If a model appears more than once, the last row wins."""
     with open(path, newline="") as f:
-        rows = list(csv.DictReader(f))
+        # Strip padding: A's file is aligned with spaces ("model,     gpu, ...").
+        rows = [{k.strip(): (v or "").strip() for k, v in r.items()}
+                for r in csv.DictReader(f, skipinitialspace=True)]
     if not rows:
         raise SystemExit(f"{path} is empty")
     for col in (model_col, usd_col):

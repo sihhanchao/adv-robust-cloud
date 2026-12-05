@@ -11,7 +11,7 @@ from pathlib import Path
 from loadtest.run_bench import DEFENSES
 
 MODEL_ORDER = ["baseline", "fast_at", "robustbench", "gaussian"]
-KEY = ("machine", "model", "defense", "n", "users")
+KEY = ("machine", "model", "defense", "n", "users", "label")
 
 
 def config_label(model: str, defense: str, n: int) -> str:
@@ -50,7 +50,7 @@ def read_runs(paths: list[Path]) -> list[dict]:
                             "latency_mean_ms", "server_inference_ms", "window_start", "window_end"):
                     if r.get(col) not in (None, ""):
                         r[col] = float(r[col])
-                key = tuple(r[k] for k in KEY)
+                key = tuple(r.get(k, "") for k in KEY)
                 if key not in latest or r["timestamp"] >= latest[key]["timestamp"]:
                     latest[key] = r
     rows = list(latest.values())
