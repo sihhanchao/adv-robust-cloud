@@ -134,7 +134,7 @@ adversarial perturbation.
 
 All commands run from the repo root.
 
-**Part A – training** (GPU; we used a Colab T4):
+**Part A – training** (GPU; we used a Colab T4; the recorded final runs are in `train_final_runs.ipynb`):
 
 ```bash
 python -m models.train --mode baseline      # also: gaussian, fast_at
