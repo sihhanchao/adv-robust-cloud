@@ -1,0 +1,22 @@
+8 runs x 180s  ->  about 25 minutes
+health ok: ['baseline', 'fast_at', 'gaussian', 'robustbench']  sources={'models': 'models.load', 'defenses': 'attacks_defenses.defenses', 'smoothing': 'attacks_defenses.smoothing'}
+[1/8] model=baseline defense=none n=1 users=8 ... 38.493 rps, p50 205.82 ms, p95 213.59 ms, errors 0 (429: 0)
+[2/8] model=baseline defense=jpeg50 n=1 users=8 ... 37.68 rps, p50 211.96 ms, p95 221.87 ms, errors 0 (429: 0)
+[3/8] model=baseline defense=bit4 n=1 users=8 ... 26.92 rps, p50 295.65 ms, p95 310.62 ms, errors 0 (429: 0)
+[4/8] model=fast_at defense=none n=1 users=8 ... 38.893 rps, p50 204.48 ms, p95 214.99 ms, errors 0 (429: 0)
+[5/8] model=robustbench defense=none n=1 users=8 ... 38.587 rps, p50 205.73 ms, p95 217.55 ms, errors 0 (429: 0)
+[6/8] model=gaussian defense=none n=1 users=8 ... 37.713 rps, p50 211.13 ms, p95 224.49 ms, errors 0 (429: 0)
+[7/8] model=gaussian defense=none n=10 users=8 ... 4.547 rps, p50 1754.53 ms, p95 1801.06 ms, errors 0 (429: 0)
+[8/8] model=gaussian defense=none n=100 users=8 ... 0.44 rps, p50 17174.33 ms, p95 32945.32 ms, errors 0 (429: 0)
+wrote 8 rows to results/loadtest_e2-2_repeat.csv
+8 runs x 180s  ->  about 25 minutes
+health ok: ['baseline', 'fast_at', 'gaussian', 'robustbench']  sources={'models': 'models.load', 'defenses': 'attacks_defenses.defenses', 'smoothing': 'attacks_defenses.smoothing'}
+[1/8] model=baseline defense=none n=1 users=8 ... 38.44 rps, p50 207.27 ms, p95 217.84 ms, errors 0 (429: 0)
+[2/8] model=baseline defense=jpeg50 n=1 users=8 ... 37.907 rps, p50 210.74 ms, p95 219.71 ms, errors 0 (429: 0)
+[3/8] model=baseline defense=bit4 n=1 users=8 ... 26.98 rps, p50 295.83 ms, p95 307.94 ms, errors 0 (429: 0)
+[4/8] model=fast_at defense=none n=1 users=8 ... 39.207 rps, p50 203.21 ms, p95 212.04 ms, errors 0 (429: 0)
+[5/8] model=robustbench defense=none n=1 users=8 ... 38.56 rps, p50 206.66 ms, p95 217.12 ms, errors 0 (429: 0)
+[6/8] model=gaussian defense=none n=1 users=8 ... 38.82 rps, p50 205.35 ms, p95 214.87 ms, errors 0 (429: 0)
+[7/8] model=gaussian defense=none n=10 users=8 ... 4.847 rps, p50 1643.72 ms, p95 1700.96 ms, errors 0 (429: 0)
+[8/8] model=gaussian defense=none n=100 users=8 ... 0.467 rps, p50 17329.16 ms, p95 17523.76 ms, errors 0 (429: 0)
+wrote 8 rows to results/loadtest_e2-2_repeat.csv
